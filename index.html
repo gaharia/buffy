@@ -150,7 +150,7 @@ dialog p{margin:0 0 14px;color:var(--mut);font-size:14px}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 /* ==== INSTÄLLNINGAR ==== */
 const firebaseConfig = {apiKey:"AIzaSyBikIv05EYgKPQavPUNWg5JqkE28hSLIXA",authDomain:"buffy-72a2b.firebaseapp.com",projectId:"buffy-72a2b",storageBucket:"buffy-72a2b.firebasestorage.app",messagingSenderId:"1082940538066",appId:"1:1082940538066:web:cd7aef12704c37a381c10b"};
@@ -160,7 +160,7 @@ const ADMIN = 'd.gaharia@gmail.com';
 const fbApp=initializeApp(firebaseConfig);
 const auth=getAuth(fbApp);
 let db;
-try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}catch(e){db=initializeFirestore(fbApp,{})}
+try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=initializeFirestore(fbApp,{})}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -171,7 +171,7 @@ try{cur=localStorage.getItem('buffy-tab')}catch(e){}
 const tabsList=()=>{const src=owner?vault:pub;return Object.entries(src).map(([id,d])=>({id,...d})).sort((a,b)=>(a.order||0)-(b.order||0))};
 const isPub=id=>!!pub[id];
 const strip=d=>({label:d.label,sub:d.sub||'',order:d.order,eps:(d.eps||[]).map(({v,vl,...x})=>x),want:d.want||{}});
-function note(t){$('note').innerHTML=t?'<div class="note">'+esc(t)+'</div>':''}
+let noteT;function note(t,sticky){clearTimeout(noteT);$('note').innerHTML=t?'<div class="note">'+esc(t)+'</div>':'';if(t&&!sticky)noteT=setTimeout(()=>{$('note').innerHTML=''},5000)}
 function show(on){$('foot').hidden=!on;if(!on)$('tabs').innerHTML=''}
 
 function renderTabs(){
@@ -205,11 +205,11 @@ ${owner&&e.v?`<span class="v ${['Watch','Skip','Maybe'].includes(e.v)?e.v:''}" t
  :'<p class="empty">Inga avsnitt matchar filtret.</p>';
 }
 
-function firstUnseen(){for(const t of tabsList()){const e=(Array.isArray(t.eps)?t.eps:[]).find(e=>!seen[e.id]);if(e)return [t.id,e.id]}return null}
+function firstUnseen(){for(const t of tabsList().filter(t=>isPub(t.id))){const e=(Array.isArray(t.eps)?t.eps:[]).find(e=>!seen[e.id]);if(e)return [t.id,e.id]}return null}
 function jumpNext(smooth){
- const f=firstUnseen();if(!f){note('Alla avsnitt är sedda!');return}
+ const f=firstUnseen();if(!f){note(owner?'Alla synliga avsnitt är sedda.':'Alla avsnitt är sedda!');return}
  if(fU&&seen[f[1]]){fU=false;$('fUnseen').setAttribute('aria-pressed',false)}
- cur=f[0];render();
+ cur=f[0];try{localStorage.setItem('buffy-tab',cur)}catch(_){}render();
  requestAnimationFrame(()=>{const el=[...document.querySelectorAll('[data-row]')].find(x=>x.dataset.row===f[1]);if(el){el.scrollIntoView({block:'center',behavior:smooth?'smooth':'auto'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}});
 }
 const synCache={};
@@ -246,8 +246,7 @@ function renderSettings(){
  $('imp').hidden=Object.keys(vault).length>0;
 }
 
-const busy=new Set();
-async function once(key,fn){if(busy.has(key))return;busy.add(key);try{await fn()}catch(e){note('Kunde inte spara ('+(e&&e.code||'fel')+'). Försök igen.')}finally{busy.delete(key)}}
+async function once(key,fn){try{await fn()}catch(e){note('Kunde inte spara ('+(e&&e.code||'fel')+'). Försök igen.');render();if($('dlg').open)renderSettings()}}
 
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;cur=b.dataset.t;try{localStorage.setItem('buffy-tab',cur)}catch(_){}render()});
 $('next').onclick=()=>jumpNext(true);
@@ -262,14 +261,14 @@ $('list').addEventListener('click',e=>{
  const wb=e.target.closest('[data-want]');
  if(wb&&owner){const id=wb.dataset.want,t=cur,v=!(vault[t].want||{})[id];
   vault[t]={...vault[t],want:{...(vault[t].want||{}),[id]:v}};render();
-  once('w'+id,async()=>{await updateDoc(doc(db,'vault',t),{['want.'+id]:v});if(pub[t])await updateDoc(doc(db,'pub',t),{['want.'+id]:v})})}
+  once('w'+id,()=>{const b=writeBatch(db);b.update(doc(db,'vault',t),{['want.'+id]:v});if(pub[t])b.update(doc(db,'pub',t),{['want.'+id]:v});return b.commit()})}
 });
 $('gear').onclick=()=>{renderSettings();$('dlg').showModal()};
 $('dclose').onclick=()=>$('dlg').close();
 $('synX').onclick=()=>$('syn').close();
 $('syn').addEventListener('click',e=>{if(e.target===$('syn'))$('syn').close()});
 $('rows').addEventListener('click',e=>{
- const b=e.target.closest('[data-vis]');if(!b||!owner)return;const id=b.dataset.vis,on=!isPub(id);
+ const b=e.target.closest('[data-vis]');if(!b||!owner)return;const id=b.dataset.vis,on=b.getAttribute('aria-checked')!=='true';
  b.setAttribute('aria-checked',on);
  once('v'+id,()=>on?setDoc(doc(db,'pub',id),strip(vault[id])):deleteDoc(doc(db,'pub',id)));
 });
@@ -286,12 +285,12 @@ async function mailLink(){
  const m=($('mail').value||'').trim();if(!/^\S+@\S+\.\S+$/.test(m)){note('Skriv en giltig e-postadress.');return}
  try{await sendSignInLinkToEmail(auth,m,{url:location.href.split('#')[0].split('?')[0],handleCodeInApp:true});
   try{localStorage.setItem('buffy-mail',m)}catch(_){}
-  note('Inloggningslänk skickad till '+m+'. Öppna mejlet på den här enheten och tryck på länken (kolla skräpposten om den dröjer).')}
+  note('Inloggningslänk skickad till '+m+'. Öppna mejlet på den här enheten och tryck på länken (kolla skräpposten om den dröjer).',true)}
  catch(e){note('Kunde inte skicka länken ('+e.code+').')}
 }
 if(isSignInWithEmailLink(auth,location.href)){
  let m=null;try{m=localStorage.getItem('buffy-mail')}catch(_){}
- (async()=>{try{if(!m)m=prompt('Bekräfta din e-postadress');await signInWithEmailLink(auth,m,location.href);try{localStorage.removeItem('buffy-mail')}catch(_){}history.replaceState(null,'',location.pathname)}catch(e){note('Länken fungerade inte ('+e.code+'). Begär en ny.')}})();
+ (async()=>{try{if(!m)m=prompt('Bekräfta din e-postadress');await signInWithEmailLink(auth,m,location.href);try{localStorage.removeItem('buffy-mail')}catch(_){}history.replaceState(null,'',location.pathname)}catch(e){note('Länken fungerade inte ('+e.code+'). Begär en ny.',true)}})();
 }
 async function login(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')note('Inloggningen misslyckades ('+e.code+').')}}
 
@@ -305,7 +304,7 @@ onAuthStateChanged(auth,u=>{
  $('gear').classList.toggle('on',owner);document.body.classList.toggle('own',owner);
  render();
  const toMap=s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});return m};
- const fail=e=>{loaded=true;note(e.code==='permission-denied'?'Kontot '+u.email+' har inte åtkomst till Buffy. Logga ut och välj rätt Google-konto.':'Anslutningen bröts ('+e.code+'). Ladda om sidan.');render()};
+ const fail=e=>{loaded=true;note(e.code==='permission-denied'?'Kontot '+u.email+' har inte åtkomst till Buffy. Logga ut och välj rätt Google-konto.':'Anslutningen bröts ('+e.code+'). Ladda om sidan.',true);render()};
  if(owner) unsubs.push(onSnapshot(collection(db,'vault'),s=>{vault=toMap(s);loaded=true;gotVault=true;render();maybeJump();if($('dlg').open)renderSettings()},fail));
  unsubs.push(onSnapshot(collection(db,'pub'),s=>{pub=toMap(s);loaded=true;gotPub=true;render();maybeJump();if($('dlg').open)renderSettings()},fail));
  unsubs.push(onSnapshot(collection(db,'seen'),s=>{const m={};s.docs.forEach(d=>{if(d.data().s)m[d.id]=true});seen=m;gotSeen=true;render();maybeJump()},fail));
