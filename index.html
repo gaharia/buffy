@@ -23,7 +23,322 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+a{color:inherit}<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buffy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a1030">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kvällsmys med ett avsnittsprotokoll – lugnt, mörkt, lite gotiskt.
+   IDEA: Watcher's journal – en liggare där varje avsnitt bockas av.
+   PICTURE: själva listan, med Sunnydale-silhuett och måne i huvudet.
+   COLOUR and TYPE: nattlila grund, benvitt, blodrött accent; Cinzel + Inter.
+   LAYOUT: rubrik, flikar, lista – en kolumn, rader som staplas på mobil. */
+:root{color-scheme:dark;
+ --bg:#120c18;--card:#1c1424;--ink:#eee8f0;
+ --mut:#a399ab;--line:#2e2338;--red:#e0334f;
+ --redbg:#3a1220;--sky1:#1a1030;--sky2:#3b1a3a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 a{color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2));color:#f3eaf2;padding:22px max(4vw,16px) 0;overflow:hidden}
+header .moon{position:absolute;top:26px;right:max(22vw,90px);width:34px;height:34px;border-radius:50%;background:#f6e7d8;opacity:.85;box-shadow:0 0 24px #f6e7d860}
+header svg.sky{position:absolute;inset:auto 0 0 0;width:100%;height:90px;pointer-events:none}
+.top{position:relative;display:flex;align-items:center;gap:12px;max-width:980px;margin:0 auto}
+h1{font:700 clamp(34px,6vw,48px)/1.05 Cinzel,serif;margin:0;letter-spacing:.02em}
+.sub{position:relative;max-width:980px;margin:4px auto 0;color:#d9c7d8;font-size:15px}
+.gear{margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:#ffffff14;display:none;place-items:center}
+.gear.on{display:grid}
+.tabs{position:relative;max-width:980px;margin:18px auto 0;min-height:52px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:0}
+.tab{flex:none;border:0;background:#ffffff1a;color:#eadbe9;padding:10px 14px 9px;border-radius:12px 12px 0 0;min-height:44px;text-align:left;line-height:1.2}
+.tab small{display:block;font-size:12px;opacity:.75}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tab .hid{font-size:12px;color:var(--red);margin-left:4px}
+main{max-width:980px;margin:0 auto;padding:16px max(4vw,16px) 64px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.prog{flex:1 1 220px;font-size:14px;color:var(--mut)}
+.meter{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.note{background:var(--redbg);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.head,.ep{display:grid;grid-template-columns:96px minmax(0,1fr) 78px 56px 64px;gap:10px;align-items:center}
+.head{font-size:12px;color:var(--mut);padding:0 12px 6px}
+.head span:nth-child(n+3){text-align:center}
+body:not(.own) .liz{display:none}
+@media(min-width:641px){body.own .head,body.own .ep{grid-template-columns:96px minmax(0,1fr) 78px 56px 74px 64px}}
+.ep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:6px;transition:opacity .2s}
+.ep.wanted{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.dtag{display:inline-block;margin-left:8px;font-size:11px;font-weight:600;color:#fff;background:var(--red);border-radius:5px;padding:1px 6px;vertical-align:1px}
+.ep.flash{outline:2px solid var(--red);outline-offset:3px}
+.ep.seen{opacity:.45;filter:grayscale(1)}
+.seenb{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:44px;font-size:14px;font-weight:600}
+.seenb[aria-pressed=true]{background:var(--mut);border-color:var(--mut);color:var(--card)}
+.seenb:disabled{opacity:.4;cursor:not-allowed}
+.ti{line-height:1.25}
+.ti b{font-weight:600}
+.tbtn{background:none;border:0;padding:0;margin:0;font-weight:600;text-align:left;color:inherit;text-decoration:underline dotted;text-decoration-color:var(--mut);text-underline-offset:4px;line-height:1.25}
+#synB p{margin:0 0 10px;font-size:15px;line-height:1.55;color:var(--ink)}
+.synl{display:inline-block;margin-top:4px;font-size:14px;color:var(--mut)}
+.code{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.show{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.show.B{background:var(--redbg);color:var(--red)}
+.show.A{background:#26244a;color:#b3aef5}
+.lnk{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;text-decoration:none;font-size:14px;border:1px solid var(--line);white-space:nowrap}
+.lnk:hover{border-color:var(--red)}
+.imdb b{font-weight:600;margin-left:4px}
+.imdb.hi b{color:var(--red)}
+.v{justify-self:center;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.v.Watch{background:var(--red);color:#fff}
+.v.Maybe{border:1px solid var(--red);color:var(--red)}
+.v.Skip{background:var(--line);color:var(--mut)}
+.want{justify-self:center;width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center}
+.want svg{width:24px;height:24px;fill:none;stroke:var(--mut);stroke-width:1.8}
+.want[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.want:disabled{cursor:default}
+.want:disabled[aria-pressed=false]{visibility:hidden}
+.empty{text-align:center;color:var(--mut);padding:48px 16px}
+.legend{font-size:13px;color:var(--mut);margin-top:16px}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:20px;width:min(440px,92vw)}
+dialog::backdrop{background:#0009}
+dialog h2{font:700 22px/1.1 Cinzel,serif;margin:0 0 4px}
+dialog p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row span{flex:1}.row small{display:block;color:var(--mut);font-size:12px}
+.sw{width:52px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--red)}.sw[aria-checked=true]::after{left:25px}
+.close{margin-top:14px;width:100%;min-height:44px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:600}
+@media(max-width:640px){
+ .head{display:none}
+ .ep{grid-template-columns:64px minmax(0,1fr) 44px;padding:8px 10px;grid-template-areas:"s t w" "s l l";row-gap:6px}
+ .ep .seenb{grid-area:s;align-self:stretch}.ep .ti{grid-area:t}.ep .want{grid-area:w}
+ .ep .links{grid-area:l;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+ .ep .lnk{padding:0 10px;min-height:36px}
+}
+@media(min-width:641px){.ep .links{display:contents}}
+.login{display:flex;flex-direction:column;align-items:center;gap:14px;padding:56px 16px;text-align:center;color:var(--mut)}
+.gbtn{min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:600;font-size:16px}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:24px}
+.linkb{background:none;border:0;padding:8px 0;color:var(--mut);text-decoration:underline;font-size:13px}
+.imp{display:block;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.imp input{display:block;margin-top:6px;font-size:14px;max-width:100%}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="moon" aria-hidden="true"></div>
+ <svg class="sky" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#0d0814" opacity=".9" d="M0 90V62h40v-8h30v14h22V48h8v-8h8v8h8v42h30V58h50v10h20V40l14-12 14 12v28h40V54h26v-8h14v22h60V60h22v-14h6v-10h6v10h6v14h40v8h70V50h30v18h40V58l20-16 20 16v10h60V52h18v16h44V44h30v24h50V56h24v12h40V36h6v-8h4v8h6v32h70V58h30v10h60V48h28v20h40V60h50v30z"/>
+ </svg>
+ <div class="top"><h1>Buffy</h1>
+  <button class="gear" id="gear" aria-label="Inställningar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+ </div>
+ <div class="tabs" id="tabs" role="tablist"></div>
+</header>
+<main>
+ <div id="note"></div>
+ <div class="bar" id="bar" hidden>
+  <div class="prog"><span id="progt"></span><div class="meter"><i id="meter"></i></div></div>
+  <button class="chip" id="next">Nästa avsnitt</button>
+  <button class="chip" id="fUnseen" aria-pressed="false">Dölj sedda</button>
+ </div>
+ <div class="head" id="head" hidden><span>Sett</span><span>Avsnitt</span><span>IMDb</span><span>Wiki</span><span class="liz">Liz</span><span>David</span></div>
+ <div id="list"><p class="empty">Laddar…</p></div>
+ <p class="legend" id="legend" hidden>Hjärta = avsnitt David vill se tillsammans.<span class="liz"> Liz = bedömning i Liz Tells Franks Skip it / Watch it-guide.</span></p>
+<div class="foot" id="foot" hidden><span id="who"></span><button class="linkb" id="logout">Logga ut</button></div>
+</main>
+<dialog id="syn">
+ <h2 id="synT"></h2>
+ <p id="synC"></p>
+ <div id="synB"></div>
+ <a class="synl" id="synL" href="#" target="_blank" rel="noopener">Läs hela artikeln på wikin</a>
+ <button class="close" id="synX">Stäng</button>
+</dialog>
+<dialog id="dlg">
+ <h2>Inställningar</h2>
+ <p>Säsonger som är av syns inte alls för Felicia – inga flikar, inga avsnitt.</p>
+ <div id="rows"></div>
+ <div class="imp" id="imp"><label for="impt">Importera avsnittsdata (klistra in seed.json)</label><textarea id="impt" rows="3" style="width:100%;margin-top:6px;font:13px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea><button class="chip" id="impb" style="margin-top:6px">Importera</button></div>
+ <button class="close" id="dclose">Klar</button>
+</dialog>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+/* ==== INSTÄLLNINGAR ==== */
+const firebaseConfig = {apiKey:"AIzaSyBikIv05EYgKPQavPUNWg5JqkE28hSLIXA",authDomain:"buffy-72a2b.firebaseapp.com",projectId:"buffy-72a2b",storageBucket:"buffy-72a2b.firebasestorage.app",messagingSenderId:"1082940538066",appId:"1:1082940538066:web:cd7aef12704c37a381c10b"};
+const ADMIN = 'd.gaharia@gmail.com';
+/* ======================= */
+
+const fbApp=initializeApp(firebaseConfig);
+const auth=getAuth(fbApp);
+let db;
+try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}catch(e){db=initializeFirestore(fbApp,{})}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+let owner=false,vault={},pub={},seen={},cur=null,fU=false,loaded=false,unsubs=[],gotPub=false,gotSeen=false,gotVault=false,jumped=false;
+try{cur=localStorage.getItem('buffy-tab')}catch(e){}
+
+const tabsList=()=>{const src=owner?vault:pub;return Object.entries(src).map(([id,d])=>({id,...d})).sort((a,b)=>(a.order||0)-(b.order||0))};
+const isPub=id=>!!pub[id];
+const strip=d=>({label:d.label,sub:d.sub||'',order:d.order,eps:(d.eps||[]).map(({v,vl,...x})=>x),want:d.want||{}});
+function note(t){$('note').innerHTML=t?'<div class="note">'+esc(t)+'</div>':''}
+function show(on){$('foot').hidden=!on;if(!on)$('tabs').innerHTML=''}
+
+function renderTabs(){
+ const ts=tabsList();
+ if(!ts.find(t=>t.id===cur)) cur=ts[0]?.id||null;
+ $('tabs').innerHTML=ts.map(t=>`<button class="tab" role="tab" data-t="${esc(t.id)}" aria-selected="${t.id===cur}">${esc(t.label)}${owner&&!isPub(t.id)?'<span class="hid">dold</span>':''}${t.sub?'<small>'+esc(t.sub)+'</small>':''}</button>`).join('');
+}
+
+function render(){
+ renderTabs();
+ const t=tabsList().find(x=>x.id===cur);
+ if(!t){$('bar').hidden=$('head').hidden=$('legend').hidden=true;
+  $('list').innerHTML='<p class="empty">'+(!loaded?'Laddar…':owner?'Ingen avsnittsdata än. Öppna inställningarna (kugghjulet) och importera seed.json.':'Inga säsonger att visa än.')+'</p>';return}
+ $('bar').hidden=$('head').hidden=$('legend').hidden=false;
+ const eps=Array.isArray(t.eps)?t.eps:[],want=t.want||{},canSeen=isPub(t.id);
+ const done=eps.filter(e=>seen[e.id]).length;
+ $('progt').textContent=`${done} av ${eps.length} sedda`+(owner&&!canSeen?' · fliken är dold för Felicia':'');
+ $('meter').style.width=(eps.length?done/eps.length*100:0)+'%';
+ const vis=eps.filter(e=>!fU||!seen[e.id]);
+ $('list').innerHTML=vis.length?vis.map(e=>{
+  const s=!!seen[e.id],w=!!want[e.id],r=Number(e.r);
+  const tt=e.imdb||e.id,imdb=/^tt\d+$/.test(tt)?'https://www.imdb.com/title/'+tt+'/':'#';
+  const wiki='https://buffy.fandom.com/wiki/'+encodeURIComponent(String(e.wiki||String(e.t||'').replace(/ /g,'_'))).replace(/%2F/g,'/');
+  return `<div class="ep${s?' seen':''}${w?' wanted':''}" data-row="${esc(e.id)}">
+<button class="seenb" data-seen="${esc(e.id)}" aria-pressed="${s}" ${canSeen?'':'disabled title="Visa fliken för Felicia först"'}>${s?'Sett ✓':'Sett'}</button>
+<div class="ti"><button class="tbtn" data-syn="${esc(e.id)}">${esc(e.t)}</button><span class="code"><span class="show ${e.show==='A'?'A':'B'}">${e.show==='A'?'Angel':'Buffy'}</span>S${esc(e.s)} · E${String(e.e).padStart(2,'0')}${w?'<span class="dtag">David vill se</span>':''}</span></div>
+<div class="links"><a class="lnk imdb${r>=9?' hi':''}" href="${imdb}" target="_blank" rel="noopener">IMDb<b>${r?r.toFixed(1):'–'}</b></a>
+<a class="lnk" href="${wiki}" target="_blank" rel="noopener">Wiki</a>
+${owner&&e.v?`<span class="v ${['Watch','Skip','Maybe'].includes(e.v)?e.v:''}" title="${esc(e.vl||e.v+' it')}">${esc(e.v)}</span>`:''}</div>
+<button class="want" data-want="${esc(e.id)}" aria-pressed="${w}" aria-label="David" ${owner?'':'disabled'}>${HEART}</button></div>`}).join('')
+ :'<p class="empty">Inga avsnitt matchar filtret.</p>';
+}
+
+function firstUnseen(){for(const t of tabsList()){const e=(Array.isArray(t.eps)?t.eps:[]).find(e=>!seen[e.id]);if(e)return [t.id,e.id]}return null}
+function jumpNext(smooth){
+ const f=firstUnseen();if(!f){note('Alla avsnitt är sedda!');return}
+ if(fU&&seen[f[1]]){fU=false;$('fUnseen').setAttribute('aria-pressed',false)}
+ cur=f[0];render();
+ requestAnimationFrame(()=>{const el=[...document.querySelectorAll('[data-row]')].find(x=>x.dataset.row===f[1]);if(el){el.scrollIntoView({block:'center',behavior:smooth?'smooth':'auto'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}});
+}
+const synCache={};
+function epById(id){for(const t of tabsList())for(const e of (Array.isArray(t.eps)?t.eps:[]))if(e.id===id)return e;return null}
+async function fetchSyn(page){
+ if(synCache[page])return synCache[page];
+ const base='https://buffy.fandom.com/api.php?origin=*&format=json&redirects=1&page='+encodeURIComponent(page);
+ const j=await fetch(base+'&action=parse&prop=sections').then(r=>r.json());
+ const sec=(j.parse&&j.parse.sections||[]).find(s=>/synopsis/i.test(s.line))||(j.parse&&j.parse.sections||[]).find(s=>/summary/i.test(s.line));
+ if(!sec)return synCache[page]=[];
+ const j2=await fetch(base+'&action=parse&prop=text&section='+sec.index).then(r=>r.json());
+ const d=new DOMParser().parseFromString(j2.parse.text['*'],'text/html');
+ d.querySelectorAll('sup,.reference,.references,.mw-references-wrap,style,script,.mw-editsection,h2,h3').forEach(x=>x.remove());
+ const ps=[...d.querySelectorAll('p,dd,blockquote')].filter(x=>!x.querySelector('p,dd')).map(p=>p.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);
+ return synCache[page]=ps;
+}
+async function openSyn(id){
+ const e=epById(id);if(!e)return;
+ const page=String(e.wiki||String(e.t||'').replace(/ /g,'_'));
+ $('synT').textContent=e.t||'';$('synC').textContent=(e.show==='A'?'Angel':'Buffy')+' S'+e.s+' · E'+String(e.e).padStart(2,'0');
+ $('synL').href='https://buffy.fandom.com/wiki/'+encodeURIComponent(page).replace(/%2F/g,'/');
+ const box=$('synB');box.textContent='Hämtar synopsis…';$('syn').showModal();
+ try{const ps=await fetchSyn(page);box.textContent='';
+  if(!ps.length){box.textContent='Ingen synopsis hittades på wikin.';return}
+  ps.forEach(t=>{const p=document.createElement('p');p.textContent=t;box.appendChild(p)});
+ }catch(err){box.textContent='Kunde inte hämta synopsis just nu.'}
+}
+
+function maybeJump(){if(!jumped&&gotPub&&gotSeen&&(!owner||gotVault)){jumped=true;jumpNext(false)}}
+
+function renderSettings(){
+ $('rows').innerHTML=Object.entries(vault).map(([id,d])=>({id,...d})).sort((a,b)=>a.order-b.order).map(t=>
+  `<div class="row"><span>${esc(t.label)}<small>${esc(t.sub||'')} · ${(t.eps||[]).length} avsnitt</small></span><button class="sw" role="switch" data-vis="${esc(t.id)}" aria-checked="${isPub(t.id)}" aria-label="Synlig för Felicia: ${esc(t.label)}"></button></div>`).join('');
+ $('imp').hidden=Object.keys(vault).length>0;
+}
+
+const busy=new Set();
+async function once(key,fn){if(busy.has(key))return;busy.add(key);try{await fn()}catch(e){note('Kunde inte spara ('+(e&&e.code||'fel')+'). Försök igen.')}finally{busy.delete(key)}}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;cur=b.dataset.t;try{localStorage.setItem('buffy-tab',cur)}catch(_){}render()});
+$('next').onclick=()=>jumpNext(true);
+$('fUnseen').onclick=e=>{fU=!fU;e.currentTarget.setAttribute('aria-pressed',fU);render()};
+$('list').addEventListener('click',e=>{
+ const lb=e.target.closest('#login');if(lb){login();return}
+ const mb=e.target.closest('#mailb');if(mb){mailLink();return}
+ const tb=e.target.closest('[data-syn]');if(tb){openSyn(tb.dataset.syn);return}
+ const sb=e.target.closest('[data-seen]');
+ if(sb&&!sb.disabled){const id=sb.dataset.seen,v=!seen[id];seen[id]=v;render();
+  once('s'+id,()=>setDoc(doc(db,'seen',id),{s:v,tab:cur,at:Date.now()}));return}
+ const wb=e.target.closest('[data-want]');
+ if(wb&&owner){const id=wb.dataset.want,t=cur,v=!(vault[t].want||{})[id];
+  vault[t]={...vault[t],want:{...(vault[t].want||{}),[id]:v}};render();
+  once('w'+id,async()=>{await updateDoc(doc(db,'vault',t),{['want.'+id]:v});if(pub[t])await updateDoc(doc(db,'pub',t),{['want.'+id]:v})})}
+});
+$('gear').onclick=()=>{renderSettings();$('dlg').showModal()};
+$('dclose').onclick=()=>$('dlg').close();
+$('synX').onclick=()=>$('syn').close();
+$('syn').addEventListener('click',e=>{if(e.target===$('syn'))$('syn').close()});
+$('rows').addEventListener('click',e=>{
+ const b=e.target.closest('[data-vis]');if(!b||!owner)return;const id=b.dataset.vis,on=!isPub(id);
+ b.setAttribute('aria-checked',on);
+ once('v'+id,()=>on?setDoc(doc(db,'pub',id),strip(vault[id])):deleteDoc(doc(db,'pub',id)));
+});
+$('impb').addEventListener('click',async()=>{
+ if(!owner)return;
+ try{const data=JSON.parse($('impt').value);const b=writeBatch(db);let n=0;
+  for(const [id,d] of Object.entries(data)){if(!/^[A-Z]\d$/.test(id)||!Array.isArray(d.eps))continue;b.set(doc(db,'vault',id),d);n++;if(id==='B3')b.set(doc(db,'pub',id),strip(d))}
+  await b.commit();$('impt').value='';note(n+' säsonger importerade. Säsong 3 är synlig för Felicia.');renderSettings();
+ }catch(err){note('Importen misslyckades: '+(err.code||err.message))}
+});
+$('logout').onclick=()=>signOut(auth);
+
+async function mailLink(){
+ const m=($('mail').value||'').trim();if(!/^\S+@\S+\.\S+$/.test(m)){note('Skriv en giltig e-postadress.');return}
+ try{await sendSignInLinkToEmail(auth,m,{url:location.href.split('#')[0].split('?')[0],handleCodeInApp:true});
+  try{localStorage.setItem('buffy-mail',m)}catch(_){}
+  note('Inloggningslänk skickad till '+m+'. Öppna mejlet på den här enheten och tryck på länken (kolla skräpposten om den dröjer).')}
+ catch(e){note('Kunde inte skicka länken ('+e.code+').')}
+}
+if(isSignInWithEmailLink(auth,location.href)){
+ let m=null;try{m=localStorage.getItem('buffy-mail')}catch(_){}
+ (async()=>{try{if(!m)m=prompt('Bekräfta din e-postadress');await signInWithEmailLink(auth,m,location.href);try{localStorage.removeItem('buffy-mail')}catch(_){}history.replaceState(null,'',location.pathname)}catch(e){note('Länken fungerade inte ('+e.code+'). Begär en ny.')}})();
+}
+async function login(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')note('Inloggningen misslyckades ('+e.code+').')}}
+
+onAuthStateChanged(auth,u=>{
+ unsubs.forEach(f=>f());unsubs=[];vault={};pub={};seen={};loaded=false;gotPub=gotSeen=gotVault=jumped=false;
+ if(!u){owner=false;show(false);$('gear').classList.remove('on');document.body.classList.remove('own');
+  $('bar').hidden=$('head').hidden=$('legend').hidden=true;
+  $('list').innerHTML='<div class="login"><button class="gbtn" id="login">Logga in med Google</button><p>eller få en inloggningslänk via e-post</p><input id="mail" type="email" autocomplete="email" placeholder="din@epost.se" style="width:min(320px,100%);min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:16px"><button class="chip" id="mailb">Skicka länk</button></div>';return}
+ owner=(u.email||'').toLowerCase()===ADMIN.toLowerCase();
+ show(true);$('who').textContent=u.email||'';
+ $('gear').classList.toggle('on',owner);document.body.classList.toggle('own',owner);
+ render();
+ const toMap=s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});return m};
+ const fail=e=>{loaded=true;note(e.code==='permission-denied'?'Kontot '+u.email+' har inte åtkomst till Buffy. Logga ut och välj rätt Google-konto.':'Anslutningen bröts ('+e.code+'). Ladda om sidan.');render()};
+ if(owner) unsubs.push(onSnapshot(collection(db,'vault'),s=>{vault=toMap(s);loaded=true;gotVault=true;render();maybeJump();if($('dlg').open)renderSettings()},fail));
+ unsubs.push(onSnapshot(collection(db,'pub'),s=>{pub=toMap(s);loaded=true;gotPub=true;render();maybeJump();if($('dlg').open)renderSettings()},fail));
+ unsubs.push(onSnapshot(collection(db,'seen'),s=>{const m={};s.docs.forEach(d=>{if(d.data().s)m[d.id]=true});seen=m;gotSeen=true;render();maybeJump()},fail));
+});
+</script>
+</body>
+</html>
+
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 header{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2));color:#f3eaf2;padding:22px max(4vw,16px) 0;overflow:hidden}
 header .moon{position:absolute;top:26px;right:max(22vw,90px);width:34px;height:34px;border-radius:50%;background:#f6e7d8;opacity:.85;box-shadow:0 0 24px #f6e7d860}
