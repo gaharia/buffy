@@ -232,7 +232,7 @@ async function openSyn(id){
  $('synT').textContent=e.t||'';$('synC').textContent=(e.show==='A'?'Angel':'Buffy')+' S'+e.s+' · E'+String(e.e).padStart(2,'0');
  $('synL').href='https://buffy.fandom.com/wiki/'+encodeURIComponent(page).replace(/%2F/g,'/');
  const box=$('synB');box.textContent='Hämtar synopsis…';$('syn').showModal();
- try{const ps=await fetchSyn(page);box.textContent='';
+ try{const ps=(Array.isArray(e.syn)&&e.syn.length)?e.syn:await fetchSyn(page);box.textContent='';
   if(!ps.length){box.textContent='Ingen synopsis hittades på wikin.';return}
   ps.forEach(t=>{const p=document.createElement('p');p.textContent=t;box.appendChild(p)});
  }catch(err){box.textContent='Kunde inte hämta synopsis just nu.'}
