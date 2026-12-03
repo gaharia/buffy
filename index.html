@@ -61,6 +61,9 @@ body:not(.own) .liz{display:none}
 .seenb:disabled{opacity:.4;cursor:not-allowed}
 .ti{line-height:1.25}
 .ti b{font-weight:600}
+.tbtn{background:none;border:0;padding:0;margin:0;font-weight:600;text-align:left;color:inherit;text-decoration:underline dotted;text-decoration-color:var(--mut);text-underline-offset:4px;line-height:1.25}
+#synB p{margin:0 0 10px;font-size:15px;line-height:1.55;color:var(--ink)}
+.synl{display:inline-block;margin-top:4px;font-size:14px;color:var(--mut)}
 .code{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .show{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .show.B{background:var(--redbg);color:var(--red)}
@@ -130,6 +133,13 @@ dialog p{margin:0 0 14px;color:var(--mut);font-size:14px}
  <p class="legend" id="legend" hidden>Hjärta = avsnitt David vill se tillsammans.<span class="liz"> Liz = bedömning i Liz Tells Franks Skip it / Watch it-guide.</span></p>
 <div class="foot" id="foot" hidden><span id="who"></span><button class="linkb" id="logout">Logga ut</button></div>
 </main>
+<dialog id="syn">
+ <h2 id="synT"></h2>
+ <p id="synC"></p>
+ <div id="synB"></div>
+ <a class="synl" id="synL" href="#" target="_blank" rel="noopener">Läs hela artikeln på wikin</a>
+ <button class="close" id="synX">Stäng</button>
+</dialog>
 <dialog id="dlg">
  <h2>Inställningar</h2>
  <p>Säsonger som är av syns inte alls för Felicia – inga flikar, inga avsnitt.</p>
@@ -187,7 +197,7 @@ function render(){
   const wiki='https://buffy.fandom.com/wiki/'+encodeURIComponent(String(e.wiki||String(e.t||'').replace(/ /g,'_'))).replace(/%2F/g,'/');
   return `<div class="ep${s?' seen':''}${w?' wanted':''}" data-row="${esc(e.id)}">
 <button class="seenb" data-seen="${esc(e.id)}" aria-pressed="${s}" ${canSeen?'':'disabled title="Visa fliken för Felicia först"'}>${s?'Sett ✓':'Sett'}</button>
-<div class="ti"><b>${esc(e.t)}</b><span class="code"><span class="show ${e.show==='A'?'A':'B'}">${e.show==='A'?'Angel':'Buffy'}</span>S${esc(e.s)} · E${String(e.e).padStart(2,'0')}${w?'<span class="dtag">David vill se</span>':''}</span></div>
+<div class="ti"><button class="tbtn" data-syn="${esc(e.id)}">${esc(e.t)}</button><span class="code"><span class="show ${e.show==='A'?'A':'B'}">${e.show==='A'?'Angel':'Buffy'}</span>S${esc(e.s)} · E${String(e.e).padStart(2,'0')}${w?'<span class="dtag">David vill se</span>':''}</span></div>
 <div class="links"><a class="lnk imdb${r>=9?' hi':''}" href="${imdb}" target="_blank" rel="noopener">IMDb<b>${r?r.toFixed(1):'–'}</b></a>
 <a class="lnk" href="${wiki}" target="_blank" rel="noopener">Wiki</a>
 ${owner&&e.v?`<span class="v ${['Watch','Skip','Maybe'].includes(e.v)?e.v:''}" title="${esc(e.vl||e.v+' it')}">${esc(e.v)}</span>`:''}</div>
@@ -202,6 +212,32 @@ function jumpNext(smooth){
  cur=f[0];render();
  requestAnimationFrame(()=>{const el=[...document.querySelectorAll('[data-row]')].find(x=>x.dataset.row===f[1]);if(el){el.scrollIntoView({block:'center',behavior:smooth?'smooth':'auto'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800)}});
 }
+const synCache={};
+function epById(id){for(const t of tabsList())for(const e of (Array.isArray(t.eps)?t.eps:[]))if(e.id===id)return e;return null}
+async function fetchSyn(page){
+ if(synCache[page])return synCache[page];
+ const base='https://buffy.fandom.com/api.php?origin=*&format=json&redirects=1&page='+encodeURIComponent(page);
+ const j=await fetch(base+'&action=parse&prop=sections').then(r=>r.json());
+ const sec=(j.parse&&j.parse.sections||[]).find(s=>/synopsis/i.test(s.line))||(j.parse&&j.parse.sections||[]).find(s=>/summary/i.test(s.line));
+ if(!sec)return synCache[page]=[];
+ const j2=await fetch(base+'&action=parse&prop=text&section='+sec.index).then(r=>r.json());
+ const d=new DOMParser().parseFromString(j2.parse.text['*'],'text/html');
+ d.querySelectorAll('sup,.reference,.references,.mw-references-wrap,style,script,.mw-editsection').forEach(x=>x.remove());
+ const ps=[...d.querySelectorAll('p')].map(p=>p.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);
+ return synCache[page]=ps;
+}
+async function openSyn(id){
+ const e=epById(id);if(!e)return;
+ const page=String(e.wiki||String(e.t||'').replace(/ /g,'_'));
+ $('synT').textContent=e.t||'';$('synC').textContent=(e.show==='A'?'Angel':'Buffy')+' S'+e.s+' · E'+String(e.e).padStart(2,'0');
+ $('synL').href='https://buffy.fandom.com/wiki/'+encodeURIComponent(page).replace(/%2F/g,'/');
+ const box=$('synB');box.textContent='Hämtar synopsis…';$('syn').showModal();
+ try{const ps=await fetchSyn(page);box.textContent='';
+  if(!ps.length){box.textContent='Ingen synopsis hittades på wikin.';return}
+  ps.forEach(t=>{const p=document.createElement('p');p.textContent=t;box.appendChild(p)});
+ }catch(err){box.textContent='Kunde inte hämta synopsis just nu.'}
+}
+
 function maybeJump(){if(!jumped&&gotPub&&gotSeen&&(!owner||gotVault)){jumped=true;jumpNext(false)}}
 
 function renderSettings(){
@@ -219,6 +255,7 @@ $('fUnseen').onclick=e=>{fU=!fU;e.currentTarget.setAttribute('aria-pressed',fU);
 $('list').addEventListener('click',e=>{
  const lb=e.target.closest('#login');if(lb){login();return}
  const mb=e.target.closest('#mailb');if(mb){mailLink();return}
+ const tb=e.target.closest('[data-syn]');if(tb){openSyn(tb.dataset.syn);return}
  const sb=e.target.closest('[data-seen]');
  if(sb&&!sb.disabled){const id=sb.dataset.seen,v=!seen[id];seen[id]=v;render();
   once('s'+id,()=>setDoc(doc(db,'seen',id),{s:v,tab:cur,at:Date.now()}));return}
@@ -229,6 +266,8 @@ $('list').addEventListener('click',e=>{
 });
 $('gear').onclick=()=>{renderSettings();$('dlg').showModal()};
 $('dclose').onclick=()=>$('dlg').close();
+$('synX').onclick=()=>$('syn').close();
+$('syn').addEventListener('click',e=>{if(e.target===$('syn'))$('syn').close()});
 $('rows').addEventListener('click',e=>{
  const b=e.target.closest('[data-vis]');if(!b||!owner)return;const id=b.dataset.vis,on=!isPub(id);
  b.setAttribute('aria-checked',on);
