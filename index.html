@@ -15,15 +15,14 @@
    PICTURE: själva listan, med Sunnydale-silhuett och måne i huvudet.
    COLOUR and TYPE: nattlila grund, benvitt, blodrött accent; Cinzel + Inter.
    LAYOUT: rubrik, flikar, lista – en kolumn, rader som staplas på mobil. */
-:root{color-scheme:light dark;
- --bg:light-dark(#f4f1f6,#120c18);--card:light-dark(#ffffff,#1c1424);--ink:light-dark(#1d1424,#eee8f0);
- --mut:light-dark(#6d6275,#a399ab);--line:light-dark(#e3dce8,#2e2338);--red:light-dark(#b3122e,#e0334f);
- --redbg:light-dark(#fbe3e8,#3a1220);--sky1:#1a1030;--sky2:#3b1a3a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+ --bg:#120c18;--card:#1c1424;--ink:#eee8f0;
+ --mut:#a399ab;--line:#2e2338;--red:#e0334f;
+ --redbg:#3a1220;--sky1:#1a1030;--sky2:#3b1a3a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 header{position:relative;background:linear-gradient(180deg,var(--sky1),var(--sky2));color:#f3eaf2;padding:22px max(4vw,16px) 0;overflow:hidden}
@@ -64,7 +63,7 @@ body:not(.own) .liz{display:none}
 .code{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .show{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .show.B{background:var(--redbg);color:var(--red)}
-.show.A{background:light-dark(#e4e2f5,#26244a);color:light-dark(#3c3796,#b3aef5)}
+.show.A{background:#26244a;color:#b3aef5}
 .lnk{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;text-decoration:none;font-size:14px;border:1px solid var(--line);white-space:nowrap}
 .lnk:hover{border-color:var(--red)}
 .imdb b{font-weight:600;margin-left:4px}
