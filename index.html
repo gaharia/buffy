@@ -39,10 +39,13 @@ h1{font:700 clamp(34px,6vw,48px)/1.05 Cinzel,serif;margin:0;letter-spacing:.02em
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .tab .hid{font-size:12px;color:var(--red);margin-left:4px}
 main{max-width:980px;margin:0 auto;padding:16px max(4vw,16px) 64px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.prog{flex:1 1 220px;font-size:14px;color:var(--mut)}
-.meter{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 calc(-1*max(4vw,16px)) 12px;padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
+.prog{font-size:14px;color:var(--mut)}
+.meter{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.meter i{flex:1;opacity:.22;transition:opacity .3s}
+.meter i.mB{background:#ef7a96}.meter i.mA{background:#8a8cff}.meter i.on{opacity:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:640px){.btns{flex-wrap:nowrap;gap:6px}.btns .chip,.btns .seg button{min-height:36px;padding:0 10px;font-size:13px;white-space:nowrap}.bar{padding-top:8px;padding-bottom:8px}}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
@@ -144,10 +147,12 @@ dialog p{margin:0 0 14px;color:var(--mut);font-size:14px}
 <main>
  <div id="note"></div>
  <div class="bar" id="bar" hidden>
-  <div class="prog"><span id="progt"></span><div class="meter"><i id="meter"></i></div></div>
+  <div class="prog"><span id="progt"></span><div class="meter" id="meter"></div></div>
+  <div class="btns">
   <button class="chip" id="next">Nästa avsnitt</button>
   <button class="chip" id="fUnseen" aria-pressed="false">Dölj sedda</button>
   <div class="seg" id="seg" role="group" aria-label="Avsnittsordning" hidden><button data-mode="block" aria-pressed="true">Block</button><button data-mode="mix" aria-pressed="false">Varvat</button></div>
+ </div>
  </div>
  <div class="head" id="head" hidden><span>Sett</span><span>Avsnitt</span><span>IMDb</span><span>Wiki</span><span class="liz">Liz</span><span>David</span></div>
  <div id="list"><p class="empty">Laddar…</p></div>
@@ -225,7 +230,7 @@ function render(){
  const {bl,at}=blocks(),dv={};let pend='',lastB=-1;
  const done=eps.filter(e=>seen[e.id]).length;
  $('progt').textContent=`${done} av ${eps.length} sedda`+(owner&&!canSeen?' · fliken är dold för Felicia':'');
- $('meter').style.width=(eps.length?done/eps.length*100:0)+'%';
+ $('meter').innerHTML=eps.map(e=>'<i class="'+(e.show==='A'?'mA':'mB')+(seen[e.id]?' on':'')+'"></i>').join('');
  const vis=eps.filter(e=>!fU||!seen[e.id]);
  if(mode==='mix'){let st=0;eps.forEach((e,i)=>{const d=syncDiv(e,eps.slice(st,i),st===0);dv[e.id]=d;if(d)st=i})}else for(const e of eps){const bi=at[e.id];if(bi!==lastB){lastB=bi;pend=(bi>0&&bl[bi].eps[0]===e)?divider(bl,bi):''}if(!fU||!seen[e.id]){dv[e.id]=pend;pend=''}}
  $('list').innerHTML=vis.length?vis.map(e=>{
