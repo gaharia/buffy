@@ -64,7 +64,10 @@ main{max-width:980px;margin:0 auto;padding:16px max(4vw,16px) 64px}
 body:not(.own) .liz{display:none}
 @media(min-width:641px){body.own .head,body.own .ep{grid-template-columns:96px minmax(0,1fr) 78px 56px 74px 64px}}
 .ep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:6px;transition:opacity .2s}
-.ep.wanted{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.ep.wanted{border-color:var(--red)}
+.ep.sB{box-shadow:inset 5px 0 0 #ef7a96;padding-left:16px}
+.ep.sA{box-shadow:inset 5px 0 0 #8a8cff;padding-left:16px;background:#161a2c;border-color:#262a45}
+.ep.sA.wanted{border-color:var(--red)}
 .dtag{display:inline-block;margin-left:8px;font-size:11px;font-weight:600;color:#fff;background:var(--red);border-radius:5px;padding:1px 6px;vertical-align:1px}
 .ep.flash{outline:2px solid var(--red);outline-offset:3px}
 .ep.seen{opacity:.45;filter:grayscale(1)}
@@ -78,8 +81,8 @@ body:not(.own) .liz{display:none}
 .synl{display:inline-block;margin-top:4px;font-size:14px;color:var(--mut)}
 .code{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .show{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
-.show.B{background:var(--redbg);color:var(--red)}
-.show.A{background:#26244a;color:#b3aef5}
+.show.B{background:#3a1626;color:#f3a0b4}
+.show.A{background:#232650;color:#b8bbff}
 .lnk{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;text-decoration:none;font-size:14px;border:1px solid var(--line);white-space:nowrap}
 .lnk:hover{border-color:var(--red)}
 .imdb b{font-weight:600;margin-left:4px}
@@ -224,7 +227,7 @@ function render(){
   const s=!!seen[e.id],w=!!want[e.id],r=Number(e.r);
   const tt=e.imdb||e.id,imdb=/^tt\d+$/.test(tt)?'https://www.imdb.com/title/'+tt+'/':'#';
   const wiki='https://buffy.fandom.com/wiki/'+encodeURIComponent(String(e.wiki||String(e.t||'').replace(/ /g,'_'))).replace(/%2F/g,'/');
-  return (dv[e.id]||'')+`<div class="ep${s?' seen':''}${w?' wanted':''}" data-row="${esc(e.id)}">
+  return (dv[e.id]||'')+`<div class="ep ${e.show==='A'?'sA':'sB'}${s?' seen':''}${w?' wanted':''}" data-row="${esc(e.id)}">
 <button class="seenb" data-seen="${esc(e.id)}" aria-pressed="${s}" ${canSeen?'':'disabled title="Visa fliken för Felicia först"'}>${s?'Sett ✓':'Sett'}</button>
 <div class="ti"><button class="tbtn" data-syn="${esc(e.id)}">${esc(e.t)}</button><span class="code"><span class="show ${e.show==='A'?'A':'B'}">${e.show==='A'?'Angel':'Buffy'}</span>S${esc(e.s)} · E${String(e.e).padStart(2,'0')}${w?'<span class="dtag">David vill se</span>':''}</span></div>
 <div class="links"><a class="lnk imdb${r>=9?' hi':''}" href="${imdb}" target="_blank" rel="noopener">IMDb<b>${r?r.toFixed(1):'–'}</b></a>
