@@ -189,6 +189,9 @@ function epsOf(t){const eps=Array.isArray(t.eps)?t.eps:[];if(mode!=='mix'||!Arra
 const SN=x=>x==='A'?'Angel':'Buffy',P2=n=>String(n).padStart(2,'0'),EC=e=>'S'+e.s+' · E'+P2(e.e);
 function blocks(){const bl=[],at={};for(const t of tabsList())for(const e of epsOf(t)){let b=bl[bl.length-1];if(!b||b.show!==e.show){b={show:e.show,eps:[]};bl.push(b)}b.eps.push(e);at[e.id]=bl.length-1}return{bl,at}}
 function rng(b){const a=b.eps[0],z=b.eps[b.eps.length-1];if(a===z)return EC(a);if(a.s===z.s)return 'S'+a.s+' · E'+P2(a.e)+'–'+P2(z.e);return EC(a)+' – '+EC(z)}
+const SYNC={tt0512865:'tt0533500',tt0512863:'tt0533469',tt0512850:'tt0533525',tt0533511:'tt0512893',tt0533427:'tt0512839',tt0512919:'tt0533499',tt0533413:'tt0512878',tt0533419:'tt0512861',tt0512835:'tt0533407'};
+function syncDiv(e){const r=SYNC[e.id]&&epById(SYNC[e.id]);if(!r)return '';const ok=!!seen[r.id],c=SN(r.show)+' '+EC(r)+' ”'+esc(r.t)+'”';
+ return '<div class="swi sm'+(ok?' ok':'')+'" role="note"><span class="swa" aria-hidden="true">'+(ok?'✓':'⚠')+'</span><div><b>'+(ok?'Synkpunkt – '+c+' är sedd':'Se '+c+' först')+'</b><span>Crossover: avsnitten hänger ihop.</span></div></div>'}
 function divider(bl,i){const b=bl[i],p=bl[i-1],last=p.eps[p.eps.length-1],ok=p.eps.every(e=>seen[e.id]),n=b.eps.length;
  return '<div class="swi'+(ok?' ok':'')+(n===1?' sm':'')+'" role="note"><span class="swa" aria-hidden="true">⇄</span><div><b>Byt till '+SN(b.show)+'</b>'+
   (ok?'<span>✓ Ikapp med '+SN(p.show)+' t.o.m. '+EC(last)+'</span>':'<span class="warn">Se klart '+SN(p.show)+' t.o.m. '+EC(last)+' först</span>')+
@@ -216,7 +219,7 @@ function render(){
  $('progt').textContent=`${done} av ${eps.length} sedda`+(owner&&!canSeen?' · fliken är dold för Felicia':'');
  $('meter').style.width=(eps.length?done/eps.length*100:0)+'%';
  const vis=eps.filter(e=>!fU||!seen[e.id]);
- for(const e of eps){const bi=at[e.id];if(bi!==lastB){lastB=bi;pend=(bi>0&&bl[bi].eps[0]===e)?divider(bl,bi):''}if(!fU||!seen[e.id]){dv[e.id]=pend;pend=''}}
+ if(mode==='mix'){for(const e of eps)dv[e.id]=syncDiv(e)}else for(const e of eps){const bi=at[e.id];if(bi!==lastB){lastB=bi;pend=(bi>0&&bl[bi].eps[0]===e)?divider(bl,bi):''}if(!fU||!seen[e.id]){dv[e.id]=pend;pend=''}}
  $('list').innerHTML=vis.length?vis.map(e=>{
   const s=!!seen[e.id],w=!!want[e.id],r=Number(e.r);
   const tt=e.imdb||e.id,imdb=/^tt\d+$/.test(tt)?'https://www.imdb.com/title/'+tt+'/':'#';
