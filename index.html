@@ -45,6 +45,18 @@ main{max-width:980px;margin:0 auto;padding:16px max(4vw,16px) 64px}
 .meter i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:8px 13px;min-height:40px;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.swi{display:flex;gap:12px;align-items:flex-start;margin:16px 0 8px;padding:12px 14px;border-radius:12px;border:2px solid var(--red);background:var(--redbg);font-size:14px;line-height:1.4}
+.swi .swa{font-size:22px;line-height:1;color:var(--red)}
+.swi b{display:block;font-size:16px;margin-bottom:2px}
+.swi span{display:block;color:var(--ink)}
+.swi .warn{font-weight:600;color:#ff8fa0}
+.swi.sm{padding:8px 12px;margin:10px 0 6px}.swi.sm .swa{font-size:18px}.swi.sm b{font-size:15px}
+.swi.ok{border:1px dashed var(--line);background:transparent}
+.swi.ok .swa,.swi.ok span{color:var(--mut)}
 .note{background:var(--redbg);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .head,.ep{display:grid;grid-template-columns:96px minmax(0,1fr) 78px 56px 64px;gap:10px;align-items:center}
 .head{font-size:12px;color:var(--mut);padding:0 12px 6px}
@@ -127,6 +139,7 @@ dialog p{margin:0 0 14px;color:var(--mut);font-size:14px}
   <div class="prog"><span id="progt"></span><div class="meter"><i id="meter"></i></div></div>
   <button class="chip" id="next">Nästa avsnitt</button>
   <button class="chip" id="fUnseen" aria-pressed="false">Dölj sedda</button>
+  <div class="seg" id="seg" role="group" aria-label="Avsnittsordning" hidden><button data-mode="block" aria-pressed="true">Långa block</button><button data-mode="mix" aria-pressed="false">Varvat</button></div>
  </div>
  <div class="head" id="head" hidden><span>Sett</span><span>Avsnitt</span><span>IMDb</span><span>Wiki</span><span class="liz">Liz</span><span>David</span></div>
  <div id="list"><p class="empty">Laddar…</p></div>
@@ -165,12 +178,21 @@ try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:pe
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
-let owner=false,vault={},pub={},seen={},cur=null,fU=false,loaded=false,unsubs=[],gotPub=false,gotSeen=false,gotVault=false,jumped=false;
+let owner=false,vault={},pub={},seen={},cur=null,fU=false,loaded=false,unsubs=[],gotPub=false,gotSeen=false,gotVault=false,jumped=false,mode='block';
+try{mode=localStorage.getItem('buffy-mode')==='mix'?'mix':'block'}catch(e){}
 try{cur=localStorage.getItem('buffy-tab')}catch(e){}
 
 const tabsList=()=>{const src=owner?vault:pub;return Object.entries(src).map(([id,d])=>({id,...d})).sort((a,b)=>(a.order||0)-(b.order||0))};
 const isPub=id=>!!pub[id];
-const strip=d=>({label:d.label,sub:d.sub||'',order:d.order,eps:(d.eps||[]).map(({v,vl,...x})=>x),want:d.want||{}});
+const strip=d=>({label:d.label,sub:d.sub||'',order:d.order,eps:(d.eps||[]).map(({v,vl,...x})=>x),want:d.want||{},...(Array.isArray(d.alt)?{alt:d.alt}:{})});
+function epsOf(t){const eps=Array.isArray(t.eps)?t.eps:[];if(mode!=='mix'||!Array.isArray(t.alt)||t.alt.length!==eps.length)return eps;const m={};eps.forEach(e=>m[e.id]=e);const o=t.alt.map(id=>m[id]);return o.every(Boolean)?o:eps}
+const SN=x=>x==='A'?'Angel':'Buffy',P2=n=>String(n).padStart(2,'0'),EC=e=>'S'+e.s+' · E'+P2(e.e);
+function blocks(){const bl=[],at={};for(const t of tabsList())for(const e of epsOf(t)){let b=bl[bl.length-1];if(!b||b.show!==e.show){b={show:e.show,eps:[]};bl.push(b)}b.eps.push(e);at[e.id]=bl.length-1}return{bl,at}}
+function rng(b){const a=b.eps[0],z=b.eps[b.eps.length-1];if(a===z)return EC(a);if(a.s===z.s)return 'S'+a.s+' · E'+P2(a.e)+'–'+P2(z.e);return EC(a)+' – '+EC(z)}
+function divider(bl,i){const b=bl[i],p=bl[i-1],last=p.eps[p.eps.length-1],ok=p.eps.every(e=>seen[e.id]),n=b.eps.length;
+ return '<div class="swi'+(ok?' ok':'')+(n===1?' sm':'')+'" role="note"><span class="swa" aria-hidden="true">⇄</span><div><b>Byt till '+SN(b.show)+'</b>'+
+  (ok?'<span>✓ Ikapp med '+SN(p.show)+' t.o.m. '+EC(last)+'</span>':'<span class="warn">Se klart '+SN(p.show)+' t.o.m. '+EC(last)+' först</span>')+
+  (n>1?'<span>Nu: '+SN(b.show)+' '+rng(b)+' ('+n+' avsnitt)</span>':'')+'</div></div>'}
 let noteT;function note(t,sticky){clearTimeout(noteT);$('note').innerHTML=t?'<div class="note">'+esc(t)+'</div>':'';if(t&&!sticky)noteT=setTimeout(()=>{$('note').innerHTML=''},5000)}
 function show(on){$('foot').hidden=!on;if(!on)$('tabs').innerHTML=''}
 
@@ -186,16 +208,20 @@ function render(){
  if(!t){$('bar').hidden=$('head').hidden=$('legend').hidden=true;
   $('list').innerHTML='<p class="empty">'+(!loaded?'Laddar…':owner?'Ingen avsnittsdata än. Öppna inställningarna (kugghjulet) och importera seed.json.':'Inga säsonger att visa än.')+'</p>';return}
  $('bar').hidden=$('head').hidden=$('legend').hidden=false;
- const eps=Array.isArray(t.eps)?t.eps:[],want=t.want||{},canSeen=isPub(t.id);
+ const eps=epsOf(t),want=t.want||{},canSeen=isPub(t.id);
+ $('seg').hidden=!tabsList().some(x=>Array.isArray(x.alt));
+ $('seg').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ const {bl,at}=blocks(),dv={};let pend='',lastB=-1;
  const done=eps.filter(e=>seen[e.id]).length;
  $('progt').textContent=`${done} av ${eps.length} sedda`+(owner&&!canSeen?' · fliken är dold för Felicia':'');
  $('meter').style.width=(eps.length?done/eps.length*100:0)+'%';
  const vis=eps.filter(e=>!fU||!seen[e.id]);
+ for(const e of eps){const bi=at[e.id];if(bi!==lastB){lastB=bi;pend=(bi>0&&bl[bi].eps[0]===e)?divider(bl,bi):''}if(!fU||!seen[e.id]){dv[e.id]=pend;pend=''}}
  $('list').innerHTML=vis.length?vis.map(e=>{
   const s=!!seen[e.id],w=!!want[e.id],r=Number(e.r);
   const tt=e.imdb||e.id,imdb=/^tt\d+$/.test(tt)?'https://www.imdb.com/title/'+tt+'/':'#';
   const wiki='https://buffy.fandom.com/wiki/'+encodeURIComponent(String(e.wiki||String(e.t||'').replace(/ /g,'_'))).replace(/%2F/g,'/');
-  return `<div class="ep${s?' seen':''}${w?' wanted':''}" data-row="${esc(e.id)}">
+  return (dv[e.id]||'')+`<div class="ep${s?' seen':''}${w?' wanted':''}" data-row="${esc(e.id)}">
 <button class="seenb" data-seen="${esc(e.id)}" aria-pressed="${s}" ${canSeen?'':'disabled title="Visa fliken för Felicia först"'}>${s?'Sett ✓':'Sett'}</button>
 <div class="ti"><button class="tbtn" data-syn="${esc(e.id)}">${esc(e.t)}</button><span class="code"><span class="show ${e.show==='A'?'A':'B'}">${e.show==='A'?'Angel':'Buffy'}</span>S${esc(e.s)} · E${String(e.e).padStart(2,'0')}${w?'<span class="dtag">David vill se</span>':''}</span></div>
 <div class="links"><a class="lnk imdb${r>=9?' hi':''}" href="${imdb}" target="_blank" rel="noopener">IMDb<b>${r?r.toFixed(1):'–'}</b></a>
@@ -205,7 +231,7 @@ ${owner&&e.v?`<span class="v ${['Watch','Skip','Maybe'].includes(e.v)?e.v:''}" t
  :'<p class="empty">Inga avsnitt matchar filtret.</p>';
 }
 
-function firstUnseen(){for(const t of tabsList().filter(t=>isPub(t.id))){const e=(Array.isArray(t.eps)?t.eps:[]).find(e=>!seen[e.id]);if(e)return [t.id,e.id]}return null}
+function firstUnseen(){for(const t of tabsList().filter(t=>isPub(t.id))){const e=epsOf(t).find(e=>!seen[e.id]);if(e)return [t.id,e.id]}return null}
 function jumpNext(smooth){
  const f=firstUnseen();if(!f){note(owner?'Alla synliga avsnitt är sedda.':'Alla avsnitt är sedda!');return}
  if(fU&&seen[f[1]]){fU=false;$('fUnseen').setAttribute('aria-pressed',false)}
@@ -250,6 +276,7 @@ async function once(key,fn){try{await fn()}catch(e){note('Kunde inte spara ('+(e
 
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;cur=b.dataset.t;try{localStorage.setItem('buffy-tab',cur)}catch(_){}render()});
 $('next').onclick=()=>jumpNext(true);
+$('seg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===mode)return;mode=b.dataset.mode;try{localStorage.setItem('buffy-mode',mode)}catch(_){}render()});
 $('fUnseen').onclick=e=>{fU=!fU;e.currentTarget.setAttribute('aria-pressed',fU);render()};
 $('list').addEventListener('click',e=>{
  const lb=e.target.closest('#login');if(lb){login();return}
